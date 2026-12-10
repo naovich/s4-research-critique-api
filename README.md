@@ -105,3 +105,6 @@ lint-staged et types ; `pre-push` : `validate`, build et audit non bloquant).
 Dependabot propose les mises à jour vers `develop`.
 
 Branches : `main` (stable), `develop` (intégration). Les PR visent `develop`.
+
+Validation réelle avec Tavily et DeepSeek : `npm run validate:live`, voir
+`docs/live-validation.md`.
