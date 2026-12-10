@@ -1,0 +1,53 @@
+{
+  "name": "@knowledge/s4-research-critique-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "description": "S4 Research & Critique API",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "lint": "eslint .",
+    "format": "prettier --write \"src/**/*.ts\" \"*.{js,ts,json,md}\" \"openapi/*.yaml\"",
+    "format:check": "prettier --check \"src/**/*.ts\" \"*.{js,ts,json,md}\" \"openapi/*.yaml\"",
+    "type-check": "tsc --noEmit",
+    "test:run": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "validate": "npm run lint && npm run format:check && npm run type-check && npm run test:coverage",
+    "prepare": "husky"
+  },
+  "dependencies": {
+    "@ai-sdk/anthropic": "^3.0.148",
+    "@ai-sdk/deepseek": "^2.0.84",
+    "@ai-sdk/google": "^3.0.153",
+    "@ai-sdk/openai": "^3.0.148",
+    "@fastify/cors": "^11.4.3",
+    "@fastify/helmet": "^13.2.1",
+    "@fastify/rate-limit": "^10.3.0",
+    "ai": "^6.0.345",
+    "fastify": "^5.12.8",
+    "fastify-openapi-glue": "^4.13.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/node": "^24.19.5",
+    "@typescript-eslint/eslint-plugin": "^8.75.0",
+    "@typescript-eslint/parser": "^8.75.0",
+    "@vitest/coverage-v8": "^4.1.12",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-simple-import-sort": "^12.1.1",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.4.0",
+    "prettier": "^3.10.2",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12",
+    "yaml": "^2.9.1"
+  }
+}

@@ -1,0 +1,5 @@
+echo "Running S4 pre-push checks..."
+npm run validate
+npm run build
+npm audit --audit-level=high || echo "Warning: npm audit reports a high or critical advisory (CI will block it)."
+echo "S4 pre-push checks passed."
