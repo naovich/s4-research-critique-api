@@ -319,10 +319,14 @@ export function locatePassage(text: string, passage: string): string | undefined
     if (/\s/.test(char)) {
       if (collapsed.endsWith(' ') || collapsed.length === 0) continue;
       collapsed += ' ';
+      origin.push(index);
     } else {
-      collapsed += char.toLowerCase();
+      // Some characters lower-case to several code units (İ → i̇): map each one.
+      for (const unit of char.toLowerCase()) {
+        collapsed += unit;
+        origin.push(index);
+      }
     }
-    origin.push(index);
   }
   const start = collapsed.indexOf(wanted);
   if (start === -1) return undefined;

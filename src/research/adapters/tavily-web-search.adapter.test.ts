@@ -67,8 +67,8 @@ describe('TavilyWebSearchAdapter', () => {
     ]);
   });
 
-  it('omits empty filters and tolerates an empty payload', async () => {
-    const fetch = vi.fn(async () => response(200, 'not json'));
+  it('omits empty filters', async () => {
+    const fetch = vi.fn(async () => response(200, { results: [] }));
     const adapter = new TavilyWebSearchAdapter({ apiKey: 'k', fetch });
     expect(await adapter.search({ maxResults: 3, query: 'q' })).toEqual([]);
     const body = JSON.parse(
@@ -77,6 +77,19 @@ describe('TavilyWebSearchAdapter', () => {
     expect(body).not.toHaveProperty('include_domains');
     expect(body).not.toHaveProperty('start_date');
   });
+
+  it.each([['<html>maintenance</html>'], [{ answer: 'no results field' }]])(
+    'reports a broken payload as SEARCH_FAILED %#',
+    async (body) => {
+      const adapter = new TavilyWebSearchAdapter({
+        apiKey: 'k',
+        fetch: vi.fn(async () => response(200, body)),
+      });
+      await expect(adapter.search({ maxResults: 1, query: 'q' })).rejects.toBeInstanceOf(
+        SearchFailedError,
+      );
+    },
+  );
 
   it('turns HTTP and network errors into a redacted SEARCH_FAILED', async () => {
     const failing = new TavilyWebSearchAdapter({

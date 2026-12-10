@@ -177,6 +177,9 @@ describe('locatePassage', () => {
     expect(locatePassage(text, 'the rule applies to all.')).toBe('The Rule  applies\nto all.');
     expect(locatePassage(text, 'invented passage')).toBeUndefined();
     expect(locatePassage(text, '   ')).toBeUndefined();
+    expect(locatePassage('İstanbul est la capitale. Paris aussi.', 'est la capitale.')).toBe(
+      'est la capitale.',
+    );
   });
 });
 

@@ -67,8 +67,14 @@ export class TavilyWebSearchAdapter implements WebSearchPort {
       });
     }
 
-    const payload = (await response.json().catch(() => ({}))) as TavilyResponse;
-    return (payload.results ?? []).flatMap((result) => {
+    const payload = (await response.json().catch(() => undefined)) as TavilyResponse | undefined;
+    // A broken payload is a provider failure, not an empty search.
+    if (!payload || !Array.isArray(payload.results)) {
+      throw new SearchFailedError(
+        toFailureDiagnostic(new Error('Tavily returned an unexpected response body.'), false),
+      );
+    }
+    return payload.results.flatMap((result) => {
       if (typeof result.url !== 'string' || result.url.length === 0) return [];
       return [
         {

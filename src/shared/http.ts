@@ -5,9 +5,16 @@ import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from
 
 import { AppError } from './errors.js';
 
+const LOOPBACK_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
+
 export async function registerHttpPlugins(app: FastifyInstance): Promise<void> {
   await app.register(helmet);
-  await app.register(cors, { methods: ['GET', 'HEAD', 'POST', 'PUT', 'OPTIONS'], origin: true });
+  // The API has no authentication: only pages served from this machine may call it
+  // from a browser, so that another site cannot spend the search and LLM credits.
+  await app.register(cors, {
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'OPTIONS'],
+    origin: LOOPBACK_ORIGIN,
+  });
   await app.register(rateLimit, { max: 120, timeWindow: '1 minute' });
 }
 
@@ -34,6 +41,17 @@ export function handleHttpError(
   if ('validation' in error && error.validation) {
     request.log.warn({ err: error, validation: error.validation }, 'invalid_request');
     reply.status(400).send({ error: { code: 'INVALID_REQUEST', message: error.message } });
+    return;
+  }
+  const statusCode = 'statusCode' in error ? error.statusCode : undefined;
+  if (typeof statusCode === 'number' && statusCode >= 400 && statusCode < 500) {
+    request.log.warn({ err: error, statusCode }, 'client_error');
+    reply.status(statusCode).send({
+      error: {
+        code: 'code' in error && error.code ? error.code : 'INVALID_REQUEST',
+        message: error.message,
+      },
+    });
     return;
   }
   request.log.error({ err: error }, 'unexpected_server_error');

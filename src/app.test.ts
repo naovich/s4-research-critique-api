@@ -100,6 +100,31 @@ describe('S4 HTTP API', () => {
     expect(badMode.statusCode).toBe(400);
   });
 
+  it('keeps client errors as 4xx and refuses foreign browser origins', async () => {
+    const app = await buildApp();
+    const malformed = await app.inject({
+      headers: { 'content-type': 'application/json' },
+      method: 'POST',
+      payload: '{bad json',
+      url: '/v1/research/search',
+    });
+    expect(malformed.statusCode).toBe(400);
+    expect(malformed.json().error.code).toBe('FST_ERR_CTP_INVALID_JSON_BODY');
+
+    const foreign = await app.inject({
+      headers: { 'access-control-request-method': 'PUT', origin: 'https://evil.example' },
+      method: 'OPTIONS',
+      url: '/v1/runtime/llm',
+    });
+    expect(foreign.headers['access-control-allow-origin']).toBeUndefined();
+    const local = await app.inject({
+      headers: { 'access-control-request-method': 'PUT', origin: 'http://localhost:5173' },
+      method: 'OPTIONS',
+      url: '/v1/runtime/llm',
+    });
+    expect(local.headers['access-control-allow-origin']).toBe('http://localhost:5173');
+  });
+
   it('refuses llm mode when it is not configured, before any provider call', async () => {
     const withoutLlmMode = await buildApp();
     const missingMode = await withoutLlmMode.inject({

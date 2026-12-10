@@ -1,20 +1,11 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import type { LlmConfig, LlmProviderId } from './llm-provider.js';
 
 const dotenvPath = resolve(process.cwd(), '.env');
-if (existsSync(dotenvPath)) {
-  for (const line of readFileSync(dotenvPath, 'utf8').split('\n')) {
-    const trimmed = line.trim();
-    if (trimmed.length === 0 || trimmed.startsWith('#')) continue;
-    const separator = trimmed.indexOf('=');
-    if (separator < 0) continue;
-    const key = trimmed.slice(0, separator).trim();
-    const value = trimmed.slice(separator + 1).trim();
-    process.env[key] ??= value;
-  }
-}
+// Node's parser handles quotes and comments; variables already set win.
+if (existsSync(dotenvPath)) process.loadEnvFile(dotenvPath);
 
 export type Env = {
   host: string;
