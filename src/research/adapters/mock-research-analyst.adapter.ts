@@ -20,6 +20,13 @@ export class MockResearchAnalystAdapter implements ResearchAnalystPort {
         alternative: isFreshness
           ? `Follow the current recommendation described by ${source.domain}.`
           : undefined,
+        comparison: isFreshness
+          ? {
+              changed: `${source.domain} recommends a newer approach.`,
+              context: 'The former approach may remain in legacy material.',
+              stillTrue: 'The goal described by the passage is unchanged.',
+            }
+          : undefined,
         confidence: isFreshness ? 0.6 : 0.55,
         content: isFreshness
           ? 'This passage describes an approach that a more recent source presents as superseded.'

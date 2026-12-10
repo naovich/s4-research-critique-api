@@ -54,6 +54,11 @@ describe('S4 HTTP API', () => {
       lowConfidence: false,
       passage: 'Use tables for layout.',
     });
+    expect(critique.json().findings[0].comparison).toEqual({
+      changed: 'example.gov recommends a newer approach.',
+      context: 'The former approach may remain in legacy material.',
+      stillTrue: 'The goal described by the passage is unchanged.',
+    });
 
     const propose = await app.inject({
       method: 'POST',

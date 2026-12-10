@@ -18,13 +18,13 @@ L'API écoute par défaut sur `http://127.0.0.1:4334`.
 
 ## Routes
 
-| Route                         | Rôle                                                                                                         | Backlog |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------ | ------- |
-| `POST /v1/research/search`    | Recherche ciblée ; une trouvaille par source qualifiée.                                                      | S4-E1   |
-| `POST /v1/critique/analyze`   | Obsolescence, pratique ancienne, contradiction ou nuance dans un passage.                                    | S4-E2   |
-| `POST /v1/enrichment/propose` | Classement des trouvailles : `add`, `ignore`, `already_known`, `replace`, `annotate`, `deepen`.              | S4-E3   |
-| `GET /v1/health`              | Modes disponibles et présence d'une clé de recherche.                                                        |         |
-| `GET/PUT /v1/runtime/llm`     | Fournisseur et modèle LLM actifs, modifiables sans redémarrage (mêmes règles que S2, clés jamais renvoyées). |         |
+| Route                         | Rôle                                                                                                                   | Backlog |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------- |
+| `POST /v1/research/search`    | Recherche ciblée ; une trouvaille par source qualifiée.                                                                | S4-E1   |
+| `POST /v1/critique/analyze`   | Obsolescence, pratique ancienne, contradiction ou nuance dans un passage, avec comparaison ancienne/nouvelle approche. | S4-E2   |
+| `POST /v1/enrichment/propose` | Classement des trouvailles : `add`, `ignore`, `already_known`, `replace`, `annotate`, `deepen`.                        | S4-E3   |
+| `GET /v1/health`              | Modes disponibles et présence d'une clé de recherche.                                                                  |         |
+| `GET/PUT /v1/runtime/llm`     | Fournisseur et modèle LLM actifs, modifiables sans redémarrage (mêmes règles que S2, clés jamais renvoyées).           |         |
 
 Le contrat complet est dans `openapi/api.openapi.yaml`.
 

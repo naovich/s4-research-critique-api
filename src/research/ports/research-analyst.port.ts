@@ -16,6 +16,7 @@ export type CritiqueDraft = {
   content: string;
   reason: string;
   alternative?: string;
+  comparison?: { stillTrue: string; changed: string; context: string };
   confidence: number;
   evidence: Array<{ url: string; quote: string }>;
 };

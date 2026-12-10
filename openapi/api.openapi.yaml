@@ -391,6 +391,15 @@ components:
               content: { type: string }
               reason: { type: string }
               alternative: { type: string }
+              comparison:
+                type: object
+                additionalProperties: false
+                required: [stillTrue, changed, context]
+                description: Former versus current approach, when the finding is about a change.
+                properties:
+                  stillTrue: { type: string }
+                  changed: { type: string }
+                  context: { type: string }
               confidence: { type: number, minimum: 0, maximum: 1 }
               lowConfidence: { type: boolean }
               evidence: { type: array, items: { $ref: '#/components/schemas/Evidence' } }

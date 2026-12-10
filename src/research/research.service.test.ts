@@ -190,6 +190,11 @@ describe('ResearchService.critique', () => {
     const critique = vi.fn(async () => [
       {
         alternative: 'Antivirals may be prescribed.',
+        comparison: {
+          changed: 'Antivirals now.',
+          context: 'Bacterial complications.',
+          stillTrue: 'Rest.',
+        },
         confidence: 0.82,
         content: 'Antibiotics do not act on viruses.',
         decision: 'replace' as const,
@@ -258,6 +263,11 @@ describe('ResearchService.critique', () => {
     expect(result.findings).toHaveLength(2);
     expect(result.findings[0]).toMatchObject({
       alternative: 'Antivirals may be prescribed.',
+      comparison: {
+        changed: 'Antivirals now.',
+        context: 'Bacterial complications.',
+        stillTrue: 'Rest.',
+      },
       confidence: 0.82,
       decision: 'replace',
       evidence: [{ quote: 'replaces the former rule', url: official.url }],
