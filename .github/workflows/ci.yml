@@ -1,0 +1,37 @@
+name: CI S4
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    name: Lint, format, types, tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - id: install
+        run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run type-check
+      - name: Tests (no real search or LLM provider)
+        run: npm run test:coverage
+        env:
+          TAVILY_API_KEY: ''
+          DEEPSEEK_API_KEY: ''
+      - run: npm run build
+      - name: Dependency audit (high and critical)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm audit --audit-level=high

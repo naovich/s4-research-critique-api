@@ -1,0 +1,467 @@
+openapi: 3.1.0
+info:
+  title: Research & Critique API (S4)
+  version: 1.0.0
+  description: |
+    Recherche externe ciblée, qualification des sources (type, fraîcheur,
+    fiabilité indicative), critique d'un passage (obsolescence, pratique
+    ancienne, contradiction, nuance) et classement des trouvailles. S4 propose,
+    il ne stocke rien : l'application consommatrice valide, intègre ou rejette.
+    Les indices de fiabilité ne sont jamais une vérité.
+servers:
+  - url: /v1
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Liveness, available modes and whether a web search key is configured.
+      responses:
+        '200':
+          description: Service status. Keys are never returned.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+  /runtime/llm:
+    get:
+      operationId: getLlmConfiguration
+      summary: Read the active local LLM provider and model.
+      responses:
+        '200':
+          description: Active selection and provider/model choices. API keys are never returned.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LlmRuntimeConfiguration' }
+    put:
+      operationId: updateLlmConfiguration
+      summary: Change the LLM provider and model for subsequent local requests.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateLlmConfigurationInput' }
+      responses:
+        '200':
+          description: Selection applied. In-flight requests retain their existing model.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LlmRuntimeConfiguration' }
+        '422':
+          $ref: '#/components/responses/LlmConfigurationUnavailable'
+  /research/search:
+    post:
+      operationId: searchResearch
+      summary: Targeted web search returning qualified sources (S4-E1).
+      description: |
+        One finding per kept source, sorted by relevance. Off-topic results,
+        results outside the domain filters and results dated before
+        `filters.after` are discarded and counted in `limits`. Undated sources
+        are kept and flagged (`dateKnown: false`). Never calls the language model.
+      parameters:
+        - $ref: '#/components/parameters/ExecutionMode'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ResearchSearchInput' }
+      responses:
+        '200':
+          description: Qualified sources.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResearchSearchResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '502': { $ref: '#/components/responses/ProviderFailure' }
+        '503': { $ref: '#/components/responses/ModeNotAvailable' }
+  /critique/analyze:
+    post:
+      operationId: analyzeCritique
+      summary: Detect obsolete information, outdated practices, contradictions or nuances in a passage (S4-E2).
+      description: |
+        Searches external sources about the passage, then asks the language
+        model to compare them. Every finding quotes the exact passage concerned
+        and at least one consulted source; findings that do not are discarded
+        and counted in `limits`. An empty `findings` list means the sources
+        support no criticism.
+      parameters:
+        - $ref: '#/components/parameters/ExecutionMode'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CritiqueInput' }
+      responses:
+        '200':
+          description: Critique findings with their evidence.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CritiqueResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '502': { $ref: '#/components/responses/ProviderFailure' }
+        '503': { $ref: '#/components/responses/ModeNotAvailable' }
+  /enrichment/propose:
+    post:
+      operationId: proposeEnrichment
+      summary: Classify what external sources bring to a target (S4-E3).
+      description: |
+        Each finding carries a decision (`add`, `ignore`, `already_known`,
+        `replace`, `annotate`, `deepen`), a reason, a confidence and its
+        sources. `relatedKnownIds` only contains ids given in `knownContext`.
+        `already_known` and `replace` need a related known item, or a
+        `target.text` they refer to.
+      parameters:
+        - $ref: '#/components/parameters/ExecutionMode'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EnrichmentInput' }
+      responses:
+        '200':
+          description: Classified findings.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EnrichmentResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '502': { $ref: '#/components/responses/ProviderFailure' }
+        '503': { $ref: '#/components/responses/ModeNotAvailable' }
+components:
+  parameters:
+    ExecutionMode:
+      name: X-Execution-Mode
+      in: header
+      required: false
+      description: |
+        `mock` (default) answers offline with deterministic data. `llm` uses
+        the real web search (Tavily) and the language model configured on the
+        server. Without a search key, `llm` returns
+        `503 SEARCH_PROVIDER_NOT_CONFIGURED`; without a key for the active
+        LLM provider, critique and proposal return
+        `503 LLM_PROVIDER_NOT_CONFIGURED`, before any provider call.
+      schema:
+        type: string
+        enum: [mock, llm]
+  responses:
+    BadRequest:
+      description: Invalid request (`INVALID_REQUEST`).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    InternalError:
+      description: Unexpected failure.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    ModeNotAvailable:
+      description: |
+        `MODE_NOT_AVAILABLE`, `SEARCH_PROVIDER_NOT_CONFIGURED` or
+        `LLM_PROVIDER_NOT_CONFIGURED`.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    ProviderFailure:
+      description: |
+        `SEARCH_FAILED`, `LLM_ANALYSIS_FAILED` or `LLM_OUTPUT_INVALID` (after
+        one correction attempt).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    LlmConfigurationUnavailable:
+      description: The requested provider has no local API key or the model is not supported for that provider.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+  schemas:
+    Health:
+      type: object
+      additionalProperties: false
+      required: [status, modes, searchConfigured]
+      properties:
+        status: { type: string, enum: [ok] }
+        modes: { type: array, items: { type: string, enum: [mock, llm] } }
+        searchConfigured: { type: boolean }
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: { type: object }
+    LlmRuntimeConfiguration:
+      type: object
+      additionalProperties: false
+      required: [active, providers]
+      properties:
+        active:
+          type: object
+          additionalProperties: false
+          required: [provider, model]
+          properties:
+            provider: { $ref: '#/components/schemas/LlmProviderId' }
+            model: { type: string }
+        providers:
+          type: array
+          items: { $ref: '#/components/schemas/LlmProviderOption' }
+    UpdateLlmConfigurationInput:
+      type: object
+      additionalProperties: false
+      required: [provider, model]
+      properties:
+        provider: { $ref: '#/components/schemas/LlmProviderId' }
+        model: { type: string, minLength: 1 }
+    LlmProviderId:
+      type: string
+      enum: [anthropic, openai, deepseek, google, grok]
+    LlmProviderOption:
+      type: object
+      additionalProperties: false
+      required: [id, label, configured, models]
+      properties:
+        id: { $ref: '#/components/schemas/LlmProviderId' }
+        label: { type: string }
+        configured: { type: boolean }
+        models:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, label]
+            properties:
+              id: { type: string }
+              label: { type: string }
+    ResearchIntent:
+      type: string
+      enum: [deepen, check_freshness, find_updates, detect_contradictions]
+    Day:
+      type: string
+      pattern: '^\d{4}-\d{2}-\d{2}$'
+      description: A calendar day, YYYY-MM-DD.
+    ResearchTarget:
+      type: object
+      additionalProperties: false
+      description: At least one of text or topic must be non-blank.
+      properties:
+        text: { type: string, maxLength: 8000 }
+        topic: { type: string, maxLength: 300 }
+    ResearchFilters:
+      type: object
+      additionalProperties: false
+      properties:
+        after: { $ref: '#/components/schemas/Day' }
+        language: { type: string, minLength: 2, maxLength: 20 }
+        allowedDomains:
+          type: array
+          maxItems: 50
+          items: { type: string, minLength: 1, maxLength: 253 }
+        deniedDomains:
+          type: array
+          maxItems: 50
+          items: { type: string, minLength: 1, maxLength: 253 }
+        maxResults: { type: integer, minimum: 1, maximum: 10 }
+    ResearchContext:
+      type: object
+      additionalProperties: false
+      properties:
+        domain: { type: string, maxLength: 200 }
+        volatility:
+          type: string
+          enum: [fast, normal, slow]
+          description: Freshness half-life of 180, 365 or 1095 days.
+        referenceDate: { $ref: '#/components/schemas/Day' }
+    QualifiedSource:
+      type: object
+      additionalProperties: false
+      required: [url, domain, dateKnown, sourceType, reliabilityHint, freshnessHint, relevance]
+      properties:
+        url: { type: string }
+        domain: { type: string }
+        title: { type: string }
+        excerpt: { type: string }
+        publishedAt: { $ref: '#/components/schemas/Day' }
+        dateKnown: { type: boolean }
+        sourceType:
+          type: string
+          enum: [official, documentation, article, forum, video, other]
+        reliabilityHint:
+          type: number
+          minimum: 0.05
+          maximum: 0.95
+          description: Indicative only. Never a guarantee.
+        freshnessHint:
+          type: [number, 'null']
+          minimum: 0
+          maximum: 1
+          description: 1 is very recent. Null when the date is unknown.
+        relevance: { type: number, minimum: 0, maximum: 1 }
+    ResearchSearchInput:
+      type: object
+      additionalProperties: false
+      required: [target, intent]
+      properties:
+        target: { $ref: '#/components/schemas/ResearchTarget' }
+        intent: { $ref: '#/components/schemas/ResearchIntent' }
+        filters: { $ref: '#/components/schemas/ResearchFilters' }
+        context: { $ref: '#/components/schemas/ResearchContext' }
+    ResearchSearchResult:
+      type: object
+      additionalProperties: false
+      required: [query, findings, limits]
+      properties:
+        query: { type: string }
+        findings:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [title, content, sources]
+            properties:
+              title: { type: string }
+              content: { type: string }
+              sources:
+                type: array
+                items: { $ref: '#/components/schemas/QualifiedSource' }
+        limits: { type: array, items: { type: string } }
+    CritiqueInput:
+      type: object
+      additionalProperties: false
+      required: [target, intent]
+      properties:
+        target:
+          type: object
+          additionalProperties: false
+          required: [text]
+          properties:
+            text: { type: string, minLength: 1, maxLength: 8000 }
+            topic: { type: string, maxLength: 300 }
+            sourceRefs:
+              type: array
+              maxItems: 50
+              items: { type: object }
+              description: Opaque references of the consumer, ignored by S4.
+        intent:
+          type: string
+          enum: [check_freshness, detect_contradictions]
+        filters: { $ref: '#/components/schemas/ResearchFilters' }
+        context: { $ref: '#/components/schemas/ResearchContext' }
+    Evidence:
+      type: object
+      additionalProperties: false
+      required: [url, quote]
+      properties:
+        url: { type: string }
+        quote: { type: string }
+    CritiqueResult:
+      type: object
+      additionalProperties: false
+      required: [query, findings, consultedSources, limits]
+      properties:
+        query: { type: string }
+        findings:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              [
+                kind,
+                decision,
+                title,
+                passage,
+                content,
+                reason,
+                confidence,
+                lowConfidence,
+                evidence,
+                sources,
+              ]
+            properties:
+              kind: { type: string, enum: [obsolete, outdated_practice, contradiction, nuance] }
+              decision: { type: string, enum: [annotate, replace, ignore] }
+              title: { type: string }
+              passage:
+                type: string
+                description: Exact excerpt of target.text the finding is about.
+              content: { type: string }
+              reason: { type: string }
+              alternative: { type: string }
+              confidence: { type: number, minimum: 0, maximum: 1 }
+              lowConfidence: { type: boolean }
+              evidence: { type: array, items: { $ref: '#/components/schemas/Evidence' } }
+              sources: { type: array, items: { $ref: '#/components/schemas/QualifiedSource' } }
+        consultedSources:
+          type: array
+          items: { $ref: '#/components/schemas/QualifiedSource' }
+        limits: { type: array, items: { type: string } }
+    KnownItem:
+      type: object
+      additionalProperties: false
+      required: [id, text]
+      properties:
+        id: { type: string, minLength: 1, maxLength: 200 }
+        title: { type: string, maxLength: 300 }
+        text: { type: string, maxLength: 4000 }
+    EnrichmentInput:
+      type: object
+      additionalProperties: false
+      required: [target, intent]
+      properties:
+        target: { $ref: '#/components/schemas/ResearchTarget' }
+        intent: { $ref: '#/components/schemas/ResearchIntent' }
+        filters: { $ref: '#/components/schemas/ResearchFilters' }
+        context:
+          type: object
+          additionalProperties: false
+          properties:
+            domain: { type: string, maxLength: 200 }
+            volatility: { type: string, enum: [fast, normal, slow] }
+            referenceDate: { $ref: '#/components/schemas/Day' }
+            level: { type: string, maxLength: 100 }
+            goal: { type: string, maxLength: 500 }
+        knownContext:
+          type: array
+          maxItems: 30
+          items: { $ref: '#/components/schemas/KnownItem' }
+    EnrichmentResult:
+      type: object
+      additionalProperties: false
+      required: [query, findings, consultedSources, limits]
+      properties:
+        query: { type: string }
+        findings:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              [
+                decision,
+                title,
+                content,
+                reason,
+                confidence,
+                lowConfidence,
+                relatedKnownIds,
+                sources,
+              ]
+            properties:
+              decision:
+                type: string
+                enum: [add, ignore, already_known, replace, annotate, deepen]
+              title: { type: string }
+              content: { type: string }
+              reason: { type: string }
+              confidence: { type: number, minimum: 0, maximum: 1 }
+              lowConfidence: { type: boolean }
+              relatedKnownIds: { type: array, items: { type: string } }
+              sources: { type: array, items: { $ref: '#/components/schemas/QualifiedSource' } }
+        consultedSources:
+          type: array
+          items: { $ref: '#/components/schemas/QualifiedSource' }
+        limits: { type: array, items: { type: string } }

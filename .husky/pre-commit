@@ -1,0 +1,4 @@
+echo "Running S4 pre-commit checks..."
+npx lint-staged
+npm run type-check
+echo "S4 pre-commit checks passed."
