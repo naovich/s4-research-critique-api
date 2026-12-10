@@ -76,6 +76,15 @@ export type CritiqueKind = 'obsolete' | 'outdated_practice' | 'contradiction' | 
 
 export type Evidence = { url: string; quote: string };
 
+export type Comparison = {
+  /** What remains true in the former approach. */
+  stillTrue: string;
+  /** What changed, and how the current approach differs. */
+  changed: string;
+  /** When or where each approach still applies. */
+  context: string;
+};
+
 export type CritiqueFinding = {
   kind: CritiqueKind;
   decision: 'annotate' | 'replace' | 'ignore';
@@ -86,6 +95,8 @@ export type CritiqueFinding = {
   reason: string;
   /** Current practice or corrected information, when one exists. */
   alternative?: string;
+  /** Former versus current approach, when the finding is about a change. */
+  comparison?: Comparison;
   confidence: number;
   lowConfidence: boolean;
   evidence: Evidence[];

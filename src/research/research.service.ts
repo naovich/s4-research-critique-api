@@ -91,6 +91,7 @@ export class ResearchService {
       const confidence = clamp(draft.confidence);
       findings.push({
         alternative: draft.alternative?.trim() || undefined,
+        comparison: draft.comparison,
         confidence,
         content: draft.content,
         decision: draft.decision,

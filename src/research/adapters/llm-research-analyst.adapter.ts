@@ -41,6 +41,13 @@ const critiqueSchema = z.object({
       content: z.string().min(1),
       reason: z.string().min(1),
       alternative: z.string().min(1).nullish(),
+      comparison: z
+        .object({
+          stillTrue: z.string().min(1),
+          changed: z.string().min(1),
+          context: z.string().min(1),
+        })
+        .nullish(),
       confidence,
       evidence: z.array(evidence),
     }),
@@ -62,8 +69,9 @@ const enrichmentSchema = z.object({
 });
 
 const CRITIQUE_CONTRACT = [
-  'JSON contract: {"findings":[{"kind":"obsolete|outdated_practice|contradiction|nuance","decision":"annotate|replace|ignore","title":"...","passage":"exact excerpt copied from the submitted text","content":"...","reason":"...","alternative":"... or null","confidence":0.0,"evidence":[{"url":"one of the source URLs","quote":"short excerpt copied from that source"}]}]}.',
+  'JSON contract: {"findings":[{"kind":"obsolete|outdated_practice|contradiction|nuance","decision":"annotate|replace|ignore","title":"...","passage":"exact excerpt copied from the submitted text","content":"...","reason":"...","alternative":"... or null","comparison":{"stillTrue":"...","changed":"...","context":"..."} or null,"confidence":0.0,"evidence":[{"url":"one of the source URLs","quote":"short excerpt copied from that source"}]}]}.',
   'kind: obsolete = the information is no longer true or valid; outdated_practice = still understandable but no longer recommended; contradiction = sources state the opposite; nuance = sources add a condition, limit or context without invalidating the passage.',
+  'comparison: for obsolete, outdated_practice and contradiction, compare the former and the current approach: stillTrue = what remains valid, changed = what changed, context = when or where each still applies. Use null for a nuance or when the sources do not support a comparison.',
   'decision: replace when the passage should be rewritten, annotate when a warning or nuance should be shown next to it, ignore when the check found nothing worth showing.',
   'Every finding needs a passage copied verbatim from the submitted text and at least one evidence item whose url is one of the given sources.',
   'Return {"findings":[]} when the sources do not support any criticism. Do not criticize what the sources do not address.',
@@ -106,6 +114,7 @@ export class LlmResearchAnalystAdapter implements ResearchAnalystPort {
     return output.findings.map((finding) => ({
       ...finding,
       alternative: finding.alternative ?? undefined,
+      comparison: finding.comparison ?? undefined,
     }));
   }
 

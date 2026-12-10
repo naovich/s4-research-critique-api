@@ -63,7 +63,7 @@ describe('LlmResearchAnalystAdapter', () => {
       provider: 'deepseek',
     }).critique(critiqueRequest);
 
-    expect(drafts).toEqual([{ ...finding, alternative: undefined }]);
+    expect(drafts).toEqual([{ ...finding, alternative: undefined, comparison: undefined }]);
     const options = vi.mocked(generateText).mock.calls[0]![0] as Record<string, unknown>;
     expect(options).toMatchObject({
       providerOptions: { deepseek: { thinking: { type: 'disabled' } } },
@@ -73,6 +73,7 @@ describe('LlmResearchAnalystAdapter', () => {
     expect(prompt(0)).toContain('url=https://example.gov/rule');
     expect(prompt(0)).toContain('Field: law.');
     expect(prompt(0)).toContain('obsolete information');
+    expect(prompt(0)).toContain('stillTrue = what remains valid');
   });
 
   it('asks once for a correction, then reports an invalid output', async () => {
