@@ -94,15 +94,14 @@ Les journaux JSON (`LOG_LEVEL=info`) tracent l'opération, l'intention, le mode,
 le nombre de constats et la durée, sans écrire les passages, les éléments
 connus ni les clés.
 
-## Intégration continue
+## Contrôles locaux
 
-Node 24 et npm (`package-lock.json`). La CI GitHub (`.github/workflows/ci.yml`)
-tourne sur chaque PR et sur les pushes vers `develop` et `main` : lint, format,
-types, tests avec couverture (seuil 80 %), build et `npm audit --audit-level=high`.
-Elle ne reçoit aucune clé : les tests n'appellent ni Tavily ni un fournisseur
-LLM. Les hooks Husky reproduisent ces contrôles en local (`pre-commit` :
-lint-staged et types ; `pre-push` : `validate`, build et audit non bloquant).
-Dependabot propose les mises à jour vers `develop`.
+Node 24 et npm (`package-lock.json`). GitHub ne lance aucun test : les contrôles
+tournent en local, par les hooks Husky. `pre-commit` lance lint-staged et les
+types ; `pre-push` lance `validate` (lint, format, types, tests avec couverture,
+seuil 80 %), le build et `npm audit --audit-level=high`, qui avertit sans
+bloquer. Les tests n'appellent ni Tavily ni un fournisseur LLM. Dependabot
+propose les mises à jour npm vers `develop`.
 
 Branches : `main` (stable), `develop` (intégration). Les PR visent `develop`.
 
