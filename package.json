@@ -30,14 +30,14 @@
     "@fastify/helmet": "^13.2.1",
     "@fastify/rate-limit": "^10.3.0",
     "ai": "^6.0.345",
-    "fastify": "^5.12.8",
+    "fastify": "^5.12.10",
     "fastify-openapi-glue": "^4.13.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
     "@types/node": "^24.19.5",
-    "@typescript-eslint/eslint-plugin": "^8.75.0",
+    "@typescript-eslint/eslint-plugin": "^8.77.0",
     "@typescript-eslint/parser": "^8.75.0",
     "@vitest/coverage-v8": "^4.1.12",
     "eslint": "^9.39.5",
@@ -45,8 +45,8 @@
     "eslint-plugin-simple-import-sort": "^12.1.1",
     "husky": "^9.1.7",
     "lint-staged": "^16.4.0",
-    "prettier": "^3.10.2",
-    "tsx": "^4.23.15",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
     "typescript": "^5.9.3",
     "vitest": "^4.1.12",
     "yaml": "^2.9.1"
